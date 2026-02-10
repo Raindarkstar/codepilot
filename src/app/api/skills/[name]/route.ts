@@ -121,6 +121,10 @@ export async function DELETE(
     fs.unlinkSync(found.filePath);
     return NextResponse.json({ success: true });
   } catch (error) {
+    // Handle file-not-found (race condition: deleted between check and unlink)
+    if (error instanceof Error && 'code' in error && (error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return NextResponse.json({ error: "Skill file already deleted" }, { status: 404 });
+    }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to delete skill" },
       { status: 500 }

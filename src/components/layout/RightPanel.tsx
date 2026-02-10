@@ -11,17 +11,19 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { usePanel } from "@/hooks/usePanel";
+import { useI18n } from "@/lib/i18n";
 import { FileTree } from "@/components/project/FileTree";
 import { FilePreview } from "@/components/project/FilePreview";
 
 export function RightPanel() {
   const { panelOpen, setPanelOpen, workingDirectory, sessionId, sessionTitle, setSessionTitle } = usePanel();
+  const { t } = useI18n();
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const displayTitle = sessionTitle || (sessionId ? `Session ${sessionId.slice(0, 8)}` : "Untitled Chat");
+  const displayTitle = sessionTitle || (sessionId ? `Session ${sessionId.slice(0, 8)}` : t("panel.untitled"));
 
   useEffect(() => {
     if (isEditingName && inputRef.current) {
@@ -66,7 +68,7 @@ export function RightPanel() {
 
   if (!panelOpen) {
     return (
-      <div className="flex flex-col items-center gap-2 bg-background p-2">
+      <div className="flex w-12 shrink-0 flex-col items-center gap-2 bg-background/50 border-l pt-12 p-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -75,10 +77,10 @@ export function RightPanel() {
               onClick={() => setPanelOpen(true)}
             >
               <HugeiconsIcon icon={StructureFolderIcon} className="h-4 w-4" />
-              <span className="sr-only">Open panel</span>
+              <span className="sr-only">{t("panel.openPanel")}</span>
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="left">Open panel</TooltipContent>
+          <TooltipContent side="left">{t("panel.openPanel")}</TooltipContent>
         </Tooltip>
       </div>
     );
@@ -94,9 +96,11 @@ export function RightPanel() {
 
   return (
     <aside className="hidden h-full w-72 shrink-0 flex-col overflow-hidden bg-background lg:flex">
+      {/* Spacer for Windows title bar overlay */}
+      <div className="h-11 shrink-0" />
       {/* Header */}
       <div className="flex h-10 shrink-0 items-center justify-between px-4">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Chat Info</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t("panel.chatInfo")}</span>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -105,10 +109,10 @@ export function RightPanel() {
               onClick={() => setPanelOpen(false)}
             >
               <HugeiconsIcon icon={PanelRightCloseIcon} className="h-4 w-4" />
-              <span className="sr-only">Close panel</span>
+              <span className="sr-only">{t("panel.closePanel")}</span>
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="left">Close panel</TooltipContent>
+          <TooltipContent side="left">{t("panel.closePanel")}</TooltipContent>
         </Tooltip>
       </div>
 
@@ -116,7 +120,7 @@ export function RightPanel() {
       <div className="flex-1 overflow-auto p-4 space-y-4">
         {/* Name - editable */}
         <div>
-          <label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70 mb-1.5 block">Name</label>
+          <label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70 mb-1.5 block">{t("panel.name")}</label>
           {isEditingName ? (
             <div className="flex items-center gap-1.5">
               <Input
@@ -151,7 +155,7 @@ export function RightPanel() {
 
         {/* Files */}
         <div className="flex flex-col min-h-0">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70 mb-1.5 block">Files</span>
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70 mb-1.5 block">{t("panel.files")}</span>
           <div className="overflow-hidden">
             {previewPath ? (
               <FilePreview filePath={previewPath} onBack={handleBackToTree} />

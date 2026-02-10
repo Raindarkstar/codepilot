@@ -275,18 +275,13 @@ export interface SSEEvent {
 // Permission Types
 // ==========================================
 
-export interface PermissionSuggestion {
-  type: string;
-  rules?: Array<{ toolName: string; ruleContent?: string }>;
-  behavior?: string;
-  destination?: string;
-}
+import type { PermissionUpdate } from '@anthropic-ai/claude-agent-sdk';
 
 export interface PermissionRequestEvent {
   permissionRequestId: string;
   toolName: string;
   toolInput: Record<string, unknown>;
-  suggestions?: PermissionSuggestion[];
+  suggestions?: PermissionUpdate[];
   decisionReason?: string;
   blockedPath?: string;
   toolUseId: string;
@@ -297,7 +292,7 @@ export interface PermissionResponseRequest {
   permissionRequestId: string;
   decision: {
     behavior: 'allow';
-    updatedPermissions?: PermissionSuggestion[];
+    updatedPermissions?: PermissionUpdate[];
   } | {
     behavior: 'deny';
     message?: string;

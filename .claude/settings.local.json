@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh repo view:*)",
+      "Bash(gh api:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(dir:*)",
+      "Bash(git clone:*)",
+      "Bash(node --version:*)",
+      "Bash(npm:*)",
+      "Bash(where:*)",
+      "Bash(reg add:*)",
+      "Bash(reg.exe add \"HKLM\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\AppModelUnlock\" /t REG_DWORD /f /v \"AllowDevelopmentWithoutDevLicense\" /d \"1\")",
+      "Bash(powershell:*)",
+      "Bash(npx electron-builder:*)",
+      "Bash(ls:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx next lint:*)",
+      "Bash(if exist \"D:\\\\codepilot\\\\release\" rmdir /s /q \"D:\\\\codepilot\\\\release\")",
+      "Bash(if exist \"D:\\\\codepilot\\\\.next\" rmdir /s /q \"D:\\\\codepilot\\\\.next\")",
+      "Bash(cmd /c \"if exist release rmdir /s /q release\")",
+      "Bash(cmd /c \"if exist .next rmdir /s /q .next\")",
+      "Bash(export PATH=\"$PATH:/c/Program Files/GitHub CLI\")",
+      "Bash(gh auth:*)",
+      "Bash(git remote set-url:*)"
+    ]
+  }
+}

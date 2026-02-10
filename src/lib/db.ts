@@ -191,7 +191,11 @@ export function createSession(
     'INSERT INTO chat_sessions (id, title, created_at, updated_at, model, system_prompt, working_directory, sdk_session_id, project_name, status, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   ).run(id, title || 'New Chat', now, now, model || '', systemPrompt || '', wd, '', projectName, 'active', mode || 'code');
 
-  return getSession(id)!;
+  const session = getSession(id);
+  if (!session) {
+    throw new Error(`Failed to create session: could not retrieve session ${id} after insert`);
+  }
+  return session;
 }
 
 export function deleteSession(id: string): boolean {
@@ -248,7 +252,7 @@ export function addMessage(
 
   db.prepare(
     'INSERT INTO messages (id, session_id, role, content, created_at, token_usage) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(id, sessionId, role, content, now, tokenUsage || null);
+  ).run(id, sessionId, role, content, now, tokenUsage ?? null);
 
   updateSessionTimestamp(sessionId);
 
@@ -312,9 +316,13 @@ export function createTask(sessionId: string, title: string, description?: strin
 
   db.prepare(
     'INSERT INTO tasks (id, session_id, title, status, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(id, sessionId, title, 'pending', description || null, now, now);
+  ).run(id, sessionId, title, 'pending', description ?? null, now, now);
 
-  return getTask(id)!;
+  const task = getTask(id);
+  if (!task) {
+    throw new Error(`Failed to create task: could not retrieve task ${id} after insert`);
+  }
+  return task;
 }
 
 export function updateTask(id: string, updates: { title?: string; status?: TaskStatus; description?: string }): TaskItem | undefined {
@@ -338,4 +346,170 @@ export function deleteTask(id: string): boolean {
   const db = getDb();
   const result = db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
   return result.changes > 0;
+}
+
+// ==========================================
+// Usage Stats Operations
+// ==========================================
+
+export interface UsageOverview {
+  totalCost: number;
+  totalTokens: number;
+  totalSessions: number;
+  avgCostPerSession: number;
+}
+
+export interface DailyStat {
+  date: string;
+  cost: number;
+  tokens: number;
+  sessions: number;
+}
+
+export interface SessionStat {
+  id: string;
+  title: string;
+  project_name: string;
+  cost: number;
+  tokens: number;
+  messageCount: number;
+  date: string;
+}
+
+export interface TokenBreakdown {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheCreation: number;
+}
+
+export interface UsageStats {
+  overview: UsageOverview;
+  daily: DailyStat[];
+  topSessions: SessionStat[];
+  tokenBreakdown: TokenBreakdown;
+}
+
+export function getUsageStats(): UsageStats {
+  const db = getDb();
+
+  // Overview: aggregate all token_usage from messages
+  const overviewRows = db.prepare(`
+    SELECT
+      m.session_id,
+      m.token_usage
+    FROM messages m
+    WHERE m.role = 'assistant' AND m.token_usage IS NOT NULL
+  `).all() as { session_id: string; token_usage: string }[];
+
+  let totalCost = 0;
+  let totalInput = 0;
+  let totalOutput = 0;
+  let totalCacheRead = 0;
+  let totalCacheCreation = 0;
+  const sessionCosts = new Map<string, { cost: number; tokens: number; count: number }>();
+
+  for (const row of overviewRows) {
+    try {
+      const usage = JSON.parse(row.token_usage);
+      const input = usage.input_tokens || 0;
+      const output = usage.output_tokens || 0;
+      const cacheRead = usage.cache_read_input_tokens || 0;
+      const cacheCreation = usage.cache_creation_input_tokens || 0;
+      const cost = usage.cost_usd || 0;
+
+      totalCost += cost;
+      totalInput += input;
+      totalOutput += output;
+      totalCacheRead += cacheRead;
+      totalCacheCreation += cacheCreation;
+
+      const existing = sessionCosts.get(row.session_id) || { cost: 0, tokens: 0, count: 0 };
+      existing.cost += cost;
+      existing.tokens += input + output;
+      existing.count += 1;
+      sessionCosts.set(row.session_id, existing);
+    } catch {
+      // skip malformed token_usage
+    }
+  }
+
+  const totalTokens = totalInput + totalOutput;
+  const totalSessions = (db.prepare('SELECT COUNT(*) as cnt FROM chat_sessions').get() as { cnt: number }).cnt;
+  const avgCostPerSession = totalSessions > 0 ? totalCost / totalSessions : 0;
+
+  // Daily stats (last 30 days)
+  const dailyRows = db.prepare(`
+    SELECT
+      date(m.created_at) as date,
+      m.token_usage,
+      m.session_id
+    FROM messages m
+    WHERE m.role = 'assistant'
+      AND m.token_usage IS NOT NULL
+      AND m.created_at >= datetime('now', '-30 days')
+    ORDER BY m.created_at ASC
+  `).all() as { date: string; token_usage: string; session_id: string }[];
+
+  const dailyMap = new Map<string, { cost: number; tokens: number; sessions: Set<string> }>();
+  for (const row of dailyRows) {
+    try {
+      const usage = JSON.parse(row.token_usage);
+      const cost = usage.cost_usd || 0;
+      const tokens = (usage.input_tokens || 0) + (usage.output_tokens || 0);
+
+      const existing = dailyMap.get(row.date) || { cost: 0, tokens: 0, sessions: new Set<string>() };
+      existing.cost += cost;
+      existing.tokens += tokens;
+      existing.sessions.add(row.session_id);
+      dailyMap.set(row.date, existing);
+    } catch {
+      // skip
+    }
+  }
+
+  const daily: DailyStat[] = Array.from(dailyMap.entries()).map(([date, data]) => ({
+    date,
+    cost: Math.round(data.cost * 10000) / 10000,
+    tokens: data.tokens,
+    sessions: data.sessions.size,
+  }));
+
+  // Top sessions by cost
+  const sessionIds = Array.from(sessionCosts.entries())
+    .sort((a, b) => b[1].cost - a[1].cost)
+    .slice(0, 20)
+    .map(([id]) => id);
+
+  const topSessions: SessionStat[] = [];
+  for (const sid of sessionIds) {
+    const session = db.prepare('SELECT id, title, project_name, created_at FROM chat_sessions WHERE id = ?').get(sid) as { id: string; title: string; project_name: string; created_at: string } | undefined;
+    const stats = sessionCosts.get(sid)!;
+    topSessions.push({
+      id: sid,
+      title: session?.title || 'Unknown',
+      project_name: session?.project_name || '',
+      cost: Math.round(stats.cost * 10000) / 10000,
+      tokens: stats.tokens,
+      messageCount: stats.count,
+      date: session?.created_at || '',
+    });
+  }
+
+  return {
+    overview: {
+      totalCost: Math.round(totalCost * 10000) / 10000,
+      totalTokens,
+      totalSessions,
+      avgCostPerSession: Math.round(avgCostPerSession * 10000) / 10000,
+    },
+    daily,
+    topSessions,
+    tokenBreakdown: {
+      input: totalInput,
+      output: totalOutput,
+      cacheRead: totalCacheRead,
+      cacheCreation: totalCacheCreation,
+    },
+  };
 }

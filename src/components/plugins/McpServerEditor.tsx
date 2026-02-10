@@ -16,6 +16,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ServerStack01Icon, Wifi01Icon, GlobeIcon, CodeIcon } from "@hugeicons/core-free-icons";
 import type { MCPServer } from '@/types';
+import { useI18n } from "@/lib/i18n";
 
 type ServerType = 'stdio' | 'sse' | 'http';
 
@@ -34,6 +35,7 @@ export function McpServerEditor({
   server: initialServer,
   onSave,
 }: McpServerEditorProps) {
+  const { t } = useI18n();
   const isEditing = !!initialName;
   const [name, setName] = useState(initialName || '');
   const [serverType, setServerType] = useState<ServerType>(
@@ -175,13 +177,13 @@ export function McpServerEditor({
       <DialogContent className="sm:max-w-[550px] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? `Edit MCP Server: ${initialName}` : 'Add MCP Server'}
+            {isEditing ? `${t("mcpEdit.editTitle")}: ${initialName}` : t("mcpEdit.addTitle")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="server-name">Server Name</Label>
+            <Label htmlFor="server-name">{t("mcpEdit.serverName")}</Label>
             <Input
               id="server-name"
               value={name}
@@ -195,7 +197,7 @@ export function McpServerEditor({
           </div>
 
           <div className="flex items-center gap-2">
-            <Label className="shrink-0">Edit Mode:</Label>
+            <Label className="shrink-0">{t("mcpEdit.editMode")}</Label>
             <Button
               variant={jsonMode ? 'outline' : 'default'}
               size="sm"
@@ -204,7 +206,7 @@ export function McpServerEditor({
                 setError(null);
               }}
             >
-              Form
+              {t("mcpEdit.form")}
             </Button>
             <Button
               variant={jsonMode ? 'default' : 'outline'}
@@ -235,13 +237,13 @@ export function McpServerEditor({
               }}
             >
               <HugeiconsIcon icon={CodeIcon} className="h-3.5 w-3.5" />
-              JSON
+              {t("mcpEdit.json")}
             </Button>
           </div>
 
           {jsonMode ? (
             <div className="space-y-2">
-              <Label>Server Configuration (JSON)</Label>
+              <Label>{t("mcpEdit.serverConfig")}</Label>
               <Textarea
                 value={jsonText}
                 onChange={(e) => {
@@ -255,7 +257,7 @@ export function McpServerEditor({
           ) : (
             <>
               <div className="space-y-2">
-                <Label>Server Type</Label>
+                <Label>{t("mcpEdit.serverType")}</Label>
                 <Tabs
                   value={serverType}
                   onValueChange={(v) => {
@@ -283,7 +285,7 @@ export function McpServerEditor({
               {serverType === 'stdio' ? (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="server-command">Command</Label>
+                    <Label htmlFor="server-command">{t("mcpEdit.command")}</Label>
                     <Input
                       id="server-command"
                       value={command}
@@ -297,7 +299,7 @@ export function McpServerEditor({
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="server-args">Arguments (one per line)</Label>
+                    <Label htmlFor="server-args">{t("mcpEdit.argsLabel")}</Label>
                     <Textarea
                       id="server-args"
                       value={args}
@@ -310,7 +312,7 @@ export function McpServerEditor({
               ) : (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="server-url">URL</Label>
+                    <Label htmlFor="server-url">{t("mcpEdit.url")}</Label>
                     <Input
                       id="server-url"
                       value={url}
@@ -328,7 +330,7 @@ export function McpServerEditor({
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="server-headers">Headers (JSON)</Label>
+                    <Label htmlFor="server-headers">{t("mcpEdit.headers")}</Label>
                     <Textarea
                       id="server-headers"
                       value={headersText}
@@ -344,7 +346,7 @@ export function McpServerEditor({
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="server-env">Environment Variables (JSON)</Label>
+                <Label htmlFor="server-env">{t("mcpEdit.envVars")}</Label>
                 <Textarea
                   id="server-env"
                   value={envText}
@@ -364,10 +366,10 @@ export function McpServerEditor({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleSave}>
-            {isEditing ? 'Save Changes' : 'Add Server'}
+            {isEditing ? t("mcpEdit.saveChanges") : t("mcpEdit.addTitle")}
           </Button>
         </DialogFooter>
       </DialogContent>

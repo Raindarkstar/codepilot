@@ -25,6 +25,7 @@ import {
   SlidersHorizontalIcon,
   Loading02Icon,
 } from "@hugeicons/core-free-icons";
+import { useI18n } from "@/lib/i18n";
 
 interface SettingsData {
   [key: string]: unknown;
@@ -34,17 +35,17 @@ interface SettingsData {
 const KNOWN_FIELDS = [
   {
     key: "permissions",
-    label: "Permissions",
-    description: "Configure permission settings for Claude CLI",
+    labelKey: "settings.permissions" as const,
+    descKey: "settings.permDesc" as const,
     type: "object" as const,
   },
   {
     key: "env",
-    label: "Environment Variables",
-    description: "Environment variables passed to Claude",
+    labelKey: "settings.envVars" as const,
+    descKey: "settings.envDesc" as const,
     type: "object" as const,
   },
-] as const;
+];
 
 export default function SettingsPage() {
   return (
@@ -62,6 +63,7 @@ export default function SettingsPage() {
 
 // --- API Configuration Section (CodePilot app settings, stored in SQLite) ---
 function ApiConfigSection() {
+  const { t } = useI18n();
   const [token, setToken] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [loading, setLoading] = useState(true);
@@ -112,16 +114,15 @@ function ApiConfigSection() {
   return (
     <div className="rounded-lg border border-border/50 p-4 space-y-4">
       <div>
-        <Label className="text-sm font-medium">API Configuration</Label>
+        <Label className="text-sm font-medium">{t("settings.apiConfig")}</Label>
         <p className="text-xs text-muted-foreground">
-          Optional. Configure a custom Anthropic-compatible API for Claude Code.
-          Leave empty to use the default authentication (claude login / shell environment).
+          {t("settings.apiDesc")}
         </p>
       </div>
       <div className="space-y-3">
         <div>
           <Label htmlFor="api-base-url" className="text-xs text-muted-foreground">
-            API Base URL
+            {t("settings.apiBaseUrl")}
           </Label>
           <Input
             id="api-base-url"
@@ -133,7 +134,7 @@ function ApiConfigSection() {
         </div>
         <div>
           <Label htmlFor="api-token" className="text-xs text-muted-foreground">
-            API Token (ANTHROPIC_AUTH_TOKEN)
+            {t("settings.apiToken")}
           </Label>
           <Input
             id="api-token"
@@ -152,13 +153,13 @@ function ApiConfigSection() {
           ) : (
             <HugeiconsIcon icon={FloppyDiskIcon} className="h-4 w-4" />
           )}
-          {saving ? "Saving..." : "Save API Config"}
+          {saving ? t("common.saving") : t("common.saveApiConfig")}
         </Button>
         {status === "saved" && (
-          <span className="text-sm text-green-600 dark:text-green-400">Saved</span>
+          <span className="text-sm text-green-600 dark:text-green-400">{t("common.saved")}</span>
         )}
         {status === "error" && (
-          <span className="text-sm text-destructive">Failed to save</span>
+          <span className="text-sm text-destructive">{t("common.failedSave")}</span>
         )}
       </div>
     </div>
@@ -167,6 +168,7 @@ function ApiConfigSection() {
 
 // --- Claude CLI Settings Section (manages ~/.claude/settings.json) ---
 function SettingsPageInner() {
+  const { t } = useI18n();
   const [settings, setSettings] = useState<SettingsData>({});
   const [originalSettings, setOriginalSettings] = useState<SettingsData>({});
   const [jsonText, setJsonText] = useState("");
@@ -213,7 +215,7 @@ function SettingsPageInner() {
         dataToSave = JSON.parse(jsonText);
         setJsonError("");
       } catch {
-        setJsonError("Invalid JSON format");
+        setJsonError(t("settings.invalidJson"));
         return;
       }
     } else {
@@ -256,7 +258,7 @@ function SettingsPageInner() {
       setJsonText(JSON.stringify(parsed, null, 2));
       setJsonError("");
     } catch {
-      setJsonError("Cannot format: invalid JSON");
+      setJsonError(t("settings.cantFormat"));
     }
   };
 
@@ -272,9 +274,9 @@ function SettingsPageInner() {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border/50 px-6 pt-4 pb-4">
-        <h1 className="text-xl font-semibold">Settings</h1>
+        <h1 className="text-xl font-semibold">{t("settings.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Manage CodePilot and Claude CLI settings
+          {t("settings.desc")}
         </p>
       </div>
 
@@ -286,7 +288,7 @@ function SettingsPageInner() {
             <div className="flex items-center justify-center py-12">
               <HugeiconsIcon icon={Loading02Icon} className="h-5 w-5 animate-spin text-muted-foreground" />
               <span className="ml-2 text-sm text-muted-foreground">
-                Loading settings...
+                {t("settings.loading")}
               </span>
             </div>
           ) : (
@@ -294,11 +296,11 @@ function SettingsPageInner() {
               <TabsList className="mb-4">
                 <TabsTrigger value="form" className="gap-2">
                   <HugeiconsIcon icon={SlidersHorizontalIcon} className="h-4 w-4" />
-                  Visual Editor
+                  {t("settings.visualEditor")}
                 </TabsTrigger>
                 <TabsTrigger value="json" className="gap-2">
                   <HugeiconsIcon icon={CodeIcon} className="h-4 w-4" />
-                  JSON Editor
+                  {t("settings.jsonEditor")}
                 </TabsTrigger>
               </TabsList>
 
@@ -310,10 +312,10 @@ function SettingsPageInner() {
                       className="rounded-lg border border-border/50 p-4 transition-shadow hover:shadow-sm"
                     >
                       <Label className="text-sm font-medium">
-                        {field.label}
+                        {t(field.labelKey)}
                       </Label>
                       <p className="mb-2 text-xs text-muted-foreground">
-                        {field.description}
+                        {t(field.descKey)}
                       </p>
                       <Textarea
                         value={
@@ -354,7 +356,7 @@ function SettingsPageInner() {
                               }
                             />
                             <span className="text-sm text-muted-foreground">
-                              {value ? "Enabled" : "Disabled"}
+                              {value ? t("settings.enabled") : t("settings.disabled")}
                             </span>
                           </div>
                         ) : typeof value === "string" ? (
@@ -393,7 +395,7 @@ function SettingsPageInner() {
                       ) : (
                         <HugeiconsIcon icon={FloppyDiskIcon} className="h-4 w-4" />
                       )}
-                      {saving ? "Saving..." : "Save Changes"}
+                      {saving ? t("common.saving") : t("common.saveChanges")}
                     </Button>
                     <Button
                       variant="outline"
@@ -402,11 +404,11 @@ function SettingsPageInner() {
                       className="gap-2"
                     >
                       <HugeiconsIcon icon={ReloadIcon} className="h-4 w-4" />
-                      Reset
+                      {t("common.reset")}
                     </Button>
                     {saveSuccess && (
                       <span className="text-sm text-green-600 dark:text-green-400">
-                        Settings saved successfully
+                        {t("settings.savedOk")}
                       </span>
                     )}
                   </div>
@@ -439,7 +441,7 @@ function SettingsPageInner() {
                       ) : (
                         <HugeiconsIcon icon={FloppyDiskIcon} className="h-4 w-4" />
                       )}
-                      {saving ? "Saving..." : "Save JSON"}
+                      {saving ? t("common.saving") : t("common.save") + " JSON"}
                     </Button>
                     <Button
                       variant="outline"
@@ -447,7 +449,7 @@ function SettingsPageInner() {
                       className="gap-2"
                     >
                       <HugeiconsIcon icon={CodeIcon} className="h-4 w-4" />
-                      Format
+                      {t("common.format")}
                     </Button>
                     <Button
                       variant="outline"
@@ -455,11 +457,11 @@ function SettingsPageInner() {
                       className="gap-2"
                     >
                       <HugeiconsIcon icon={ReloadIcon} className="h-4 w-4" />
-                      Reset
+                      {t("common.reset")}
                     </Button>
                     {saveSuccess && (
                       <span className="text-sm text-green-600 dark:text-green-400">
-                        Settings saved successfully
+                        {t("settings.savedOk")}
                       </span>
                     )}
                   </div>
@@ -474,18 +476,17 @@ function SettingsPageInner() {
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Save</AlertDialogTitle>
+            <AlertDialogTitle>{t("settings.confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will overwrite your current ~/.claude/settings.json file. Are
-              you sure you want to continue?
+              {t("settings.confirmDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => pendingSaveAction && handleSave(pendingSaveAction)}
             >
-              Save
+              {t("common.save")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

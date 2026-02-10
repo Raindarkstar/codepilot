@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { resolvePendingPermission } from '@/lib/permission-registry';
 import type { PermissionResponseRequest } from '@/types';
-import type { PermissionResult, PermissionUpdate } from '@anthropic-ai/claude-agent-sdk';
+import type { PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     if (decision.behavior === 'allow') {
       result = {
         behavior: 'allow',
-        updatedPermissions: decision.updatedPermissions as unknown as PermissionUpdate[],
+        updatedPermissions: decision.updatedPermissions,
       };
     } else {
       result = {

@@ -1,6 +1,7 @@
 'use client';
 
 import type { Message, PermissionRequestEvent } from '@/types';
+import { useI18n } from '@/lib/i18n';
 import {
   Conversation,
   ConversationContent,
@@ -49,12 +50,14 @@ export function MessageList({
   onPermissionResponse,
   permissionResolved,
 }: MessageListProps) {
+  const { t } = useI18n();
+
   if (messages.length === 0 && !isStreaming) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <ConversationEmptyState
-          title="Claude Chat"
-          description="Start a conversation with Claude. Ask questions, get help with code, or explore ideas."
+          title={t('chat.emptyTitle')}
+          description={t('chat.emptyDesc')}
           icon={
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/20 to-purple-600/20">
               <HugeiconsIcon icon={BotIcon} className="h-8 w-8 text-violet-500" />

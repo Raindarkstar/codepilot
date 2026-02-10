@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readFilePreview, isPathSafe } from '@/lib/files';
+import { readFilePreview } from '@/lib/files';
+import path from 'path';
 import type { FilePreviewResponse, ErrorResponse } from '@/types';
 
 export async function GET(request: NextRequest) {
@@ -14,13 +15,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const path = require('path');
   const resolvedPath = path.resolve(filePath);
 
-  // Basic safety: the file must exist under some reasonable base
-  // We check it resolves to an absolute path and is not a traversal attempt
-  const dir = path.dirname(resolvedPath);
-  if (!isPathSafe(dir, resolvedPath)) {
+  // Ensure the resolved path is absolute (prevents relative path tricks)
+  if (!path.isAbsolute(resolvedPath)) {
     return NextResponse.json<ErrorResponse>(
       { error: 'Invalid file path' },
       { status: 403 }

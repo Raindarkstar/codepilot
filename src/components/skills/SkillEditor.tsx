@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { SkillItem } from "./SkillListItem";
+import { useI18n } from "@/lib/i18n";
 
 type ViewMode = "edit" | "preview" | "split";
 
@@ -34,6 +35,7 @@ interface SkillEditorProps {
 }
 
 export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
+  const { t } = useI18n();
   const [content, setContent] = useState(skill.content);
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
   const [saving, setSaving] = useState(false);
@@ -112,7 +114,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
           {isDirty && (
             <span
               className="h-2 w-2 rounded-full bg-orange-400 shrink-0"
-              title="Unsaved changes"
+              title={t("skillEditor.unsaved")}
             />
           )}
           <Badge
@@ -145,7 +147,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
                 <HugeiconsIcon icon={Edit02Icon} className="h-3 w-3" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Edit</TooltipContent>
+            <TooltipContent>{t("skillEditor.edit")}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -157,7 +159,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
                 <HugeiconsIcon icon={EyeIcon} className="h-3 w-3" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Preview</TooltipContent>
+            <TooltipContent>{t("skillEditor.preview")}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -169,7 +171,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
                 <HugeiconsIcon icon={LayoutTwoColumnIcon} className="h-3 w-3" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Split</TooltipContent>
+            <TooltipContent>{t("skillEditor.split")}</TooltipContent>
           </Tooltip>
 
           <div className="w-px h-4 bg-border mx-1" />
@@ -186,7 +188,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
             ) : (
               <HugeiconsIcon icon={FloppyDiskIcon} className="h-3 w-3" />
             )}
-            {saving ? "Saving" : saved ? "Saved" : "Save"}
+            {saving ? t("skillEditor.saving") : saved ? t("skillEditor.saved") : t("common.save")}
           </Button>
 
           {/* Delete */}
@@ -209,7 +211,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
             onChange={(e) => setContent(e.target.value)}
             onKeyDown={handleKeyDown}
             className="h-full w-full resize-none rounded-none border-0 font-mono text-sm focus-visible:ring-0 focus-visible:ring-offset-0 min-h-[400px]"
-            placeholder="Write your skill prompt in Markdown..."
+            placeholder={t("skillEditor.placeholder")}
           />
         )}
         {viewMode === "preview" && (
@@ -223,7 +225,7 @@ export function SkillEditor({ skill, onSave, onDelete }: SkillEditorProps) {
                 onChange={(e) => setContent(e.target.value)}
                 onKeyDown={handleKeyDown}
                 className="h-full w-full resize-none rounded-none border-0 font-mono text-sm focus-visible:ring-0 focus-visible:ring-offset-0"
-                placeholder="Write your skill prompt in Markdown..."
+                placeholder={t("skillEditor.placeholder")}
               />
             </div>
             <div className="flex-1 min-w-0 overflow-auto">

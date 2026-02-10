@@ -286,8 +286,8 @@ export function ChatView({ sessionId, initialMessages = [], modelName, initialMo
                 case 'result': {
                   try {
                     const resultData = JSON.parse(event.data);
-                    if (resultData.usage) {
-                      tokenUsage = resultData.usage;
+                    if (resultData.usage && typeof resultData.usage === 'object') {
+                      tokenUsage = resultData.usage as TokenUsage;
                     }
                   } catch {
                     // skip

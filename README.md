@@ -3,11 +3,13 @@
 
 **A native desktop GUI for Claude Code** -- chat, code, and manage projects through a polished visual interface instead of the terminal.
 
-[![GitHub release](https://img.shields.io/github/v/release/op7418/CodePilot)](https://github.com/op7418/CodePilot/releases)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](https://github.com/op7418/CodePilot/releases)
+[![GitHub release](https://img.shields.io/github/v/release/Raindarkstar/codepilot)](https://github.com/Raindarkstar/codepilot/releases)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](https://github.com/Raindarkstar/codepilot/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [中文文档](./README_CN.md)
+
+> **致谢 / Credits**: 本项目基于 [op7418](https://github.com/op7418) 的开源项目 [CodePilot](https://github.com/op7418/CodePilot) 进行二次开发。在原版基础上新增了 **Windows NSIS 安装包**（x64 + arm64 双架构）、**Usage Dashboard**（全局 Claude Code 用量统计与成本分析）以及**中英文界面切换**功能。感谢 op7418 的出色工作！
 
 ---
 
@@ -24,8 +26,10 @@
 - **⚙️ Settings editor** -- Visual and JSON editors for your `~/.claude/settings.json`, including permissions and environment variables.
 - **📊 Token usage tracking** -- See input/output token counts and estimated cost after every assistant response.
 - **🌗 Dark / Light theme** -- One-click theme toggle in the navigation rail.
+- **🌐 Chinese / English switching** -- Full i18n support. Toggle between Chinese and English from the navigation rail. All UI surfaces are translated.
+- **📈 Usage Dashboard** -- Global usage analytics across all Claude Code projects. View total cost, token breakdown, daily trends, per-project and per-model cost charts. Reads JSONL data from `~/.claude/projects/`.
 - **⌨️ Slash commands** -- Built-in commands like `/help`, `/clear`, `/cost`, `/compact`, `/doctor`, `/review`, and more.
-- **🖥️ Electron packaging** -- Ships as a native desktop app with a hidden title bar, bundled Next.js server, and automatic port allocation.
+- **🖥️ Electron packaging** -- Ships as a native desktop app with a hidden title bar, bundled Next.js server, and automatic port allocation. Windows NSIS installer supports x64 + arm64 dual architecture.
 
 ---
 
@@ -49,12 +53,12 @@
 
 ## Download
 
-Pre-built releases are available on the [**Releases**](https://github.com/op7418/CodePilot/releases) page.
+Pre-built releases are available on the [**Releases**](https://github.com/Raindarkstar/codepilot/releases) page.
 
 ### Supported Platforms
 
 - **macOS**: Universal binary (arm64 + x64) distributed as `.dmg`
-- **Windows**: x64 distributed as `.zip`
+- **Windows**: NSIS installer (x64 + arm64 dual architecture) distributed as `.exe`
 
 > Linux builds are planned. Contributions welcome.
 
@@ -64,7 +68,7 @@ Pre-built releases are available on the [**Releases**](https://github.com/op7418
 
 ```bash
 # Clone the repository
-git clone https://github.com/op7418/CodePilot.git
+git clone https://github.com/Raindarkstar/codepilot.git
 cd codepilot
 
 # Install dependencies
@@ -138,6 +142,7 @@ Windows SmartScreen will block the installer or executable.
 | AI integration | [Claude Agent SDK](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) |
 | Database | [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) (embedded, per-user) |
 | Markdown | react-markdown + remark-gfm + rehype-raw + [Shiki](https://shiki.style/) |
+| Charts | [Recharts](https://recharts.org/) (responsive, composable React charts) |
 | Streaming | [Vercel AI SDK](https://sdk.vercel.ai/) helpers + Server-Sent Events |
 | Icons | [Hugeicons](https://hugeicons.com/) + [Lucide](https://lucide.dev/) |
 | Testing | [Playwright](https://playwright.dev/) |
@@ -155,6 +160,7 @@ codepilot/
 ├── src/
 │   ├── app/                 # Next.js App Router pages & API routes
 │   │   ├── chat/            # New-chat page & [id] session page
+│   │   ├── dashboard/       # Usage Dashboard page
 │   │   ├── extensions/      # Skills + MCP server management
 │   │   ├── settings/        # Settings editor
 │   │   └── api/             # REST + SSE endpoints
@@ -163,10 +169,12 @@ codepilot/
 │   │       ├── plugins/     # Plugin & MCP CRUD
 │   │       ├── settings/    # Settings read/write
 │   │       ├── skills/      # Skill CRUD
+│   │       ├── stats/       # Usage statistics API
 │   │       └── tasks/       # Task tracking
 │   ├── components/
 │   │   ├── ai-elements/     # Message bubbles, code blocks, tool calls, etc.
 │   │   ├── chat/            # ChatView, MessageList, MessageInput, streaming
+│   │   ├── dashboard/       # Usage Dashboard charts and cards
 │   │   ├── layout/          # AppShell, NavRail, Header, RightPanel
 │   │   ├── plugins/         # MCP server list & editor
 │   │   ├── project/         # FileTree, FilePreview, TaskList
@@ -175,8 +183,10 @@ codepilot/
 │   ├── hooks/               # Custom React hooks (usePanel, ...)
 │   ├── lib/                 # Core logic
 │   │   ├── claude-client.ts # Agent SDK streaming wrapper
+│   │   ├── claude-usage.ts  # Global JSONL usage parser
 │   │   ├── db.ts            # SQLite schema, migrations, CRUD
 │   │   ├── files.ts         # File system helpers
+│   │   ├── i18n.tsx         # Internationalization (EN/ZH)
 │   │   ├── permission-registry.ts  # Permission request/response bridge
 │   │   └── utils.ts         # Shared utilities
 │   └── types/               # TypeScript interfaces & API contracts

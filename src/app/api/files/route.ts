@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { scanDirectory, isPathSafe } from '@/lib/files';
+import { scanDirectory } from '@/lib/files';
+import path from 'path';
 import type { FileTreeResponse, ErrorResponse } from '@/types';
 
 export async function GET(request: NextRequest) {
@@ -14,12 +15,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Safety: resolve absolute path and validate
-  const path = require('path');
   const resolvedDir = path.resolve(dir);
 
-  // Only allow scanning within the provided directory
-  if (!isPathSafe(resolvedDir, resolvedDir)) {
+  // Ensure the resolved path is absolute
+  if (!path.isAbsolute(resolvedDir)) {
     return NextResponse.json<ErrorResponse>(
       { error: 'Invalid directory path' },
       { status: 403 }

@@ -13,6 +13,7 @@ import {
   CommandLineIcon,
 } from "@hugeicons/core-free-icons";
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 import { FolderPicker } from './FolderPicker';
 import {
   PromptInput,
@@ -49,27 +50,27 @@ interface PopoverItem {
 type PopoverMode = 'file' | 'skill' | null;
 
 const BUILT_IN_COMMANDS: PopoverItem[] = [
-  { label: 'help', value: '/help', description: 'Show help information', builtIn: true },
-  { label: 'clear', value: '/clear', description: 'Clear conversation', builtIn: true },
-  { label: 'compact', value: '/compact', description: 'Compress conversation context', builtIn: true },
-  { label: 'cost', value: '/cost', description: 'Show token usage', builtIn: true },
-  { label: 'doctor', value: '/doctor', description: 'Check system health', builtIn: true },
-  { label: 'init', value: '/init', description: 'Initialize CLAUDE.md', builtIn: true },
-  { label: 'review', value: '/review', description: 'Code review', builtIn: true },
-  { label: 'terminal-setup', value: '/terminal-setup', description: 'Terminal configuration', builtIn: true },
+  { label: 'help', value: '/help', description: 'cmd.help', builtIn: true },
+  { label: 'clear', value: '/clear', description: 'cmd.clear', builtIn: true },
+  { label: 'compact', value: '/compact', description: 'cmd.compact', builtIn: true },
+  { label: 'cost', value: '/cost', description: 'cmd.cost', builtIn: true },
+  { label: 'doctor', value: '/doctor', description: 'cmd.doctor', builtIn: true },
+  { label: 'init', value: '/init', description: 'cmd.init', builtIn: true },
+  { label: 'review', value: '/review', description: 'cmd.review', builtIn: true },
+  { label: 'terminal-setup', value: '/terminal-setup', description: 'cmd.terminalSetup', builtIn: true },
 ];
 
 interface ModeOption {
   value: string;
-  label: string;
+  labelKey: string;
   icon: typeof Wrench01Icon;
-  description: string;
+  descKey: string;
 }
 
 const MODE_OPTIONS: ModeOption[] = [
-  { value: 'code', label: 'Code', icon: Wrench01Icon, description: 'Read, write files & run commands' },
-  { value: 'plan', label: 'Plan', icon: ClipboardIcon, description: 'Analyze & plan without executing' },
-  { value: 'ask', label: 'Ask', icon: HelpCircleIcon, description: 'Answer questions only' },
+  { value: 'code', labelKey: 'mode.code', icon: Wrench01Icon, descKey: 'mode.codeDesc' },
+  { value: 'plan', labelKey: 'mode.plan', icon: ClipboardIcon, descKey: 'mode.planDesc' },
+  { value: 'ask', labelKey: 'mode.ask', icon: HelpCircleIcon, descKey: 'mode.askDesc' },
 ];
 
 const MODEL_OPTIONS = [
@@ -92,6 +93,7 @@ export function MessageInput({
   mode = 'code',
   onModeChange,
 }: MessageInputProps) {
+  const { t } = useI18n();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const modeMenuRef = useRef<HTMLDivElement>(null);
@@ -345,7 +347,7 @@ export function MessageInput({
               className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border bg-popover shadow-lg overflow-hidden z-50"
             >
               <div className="px-3 py-2 text-xs font-medium text-muted-foreground border-b">
-                {popoverMode === 'file' ? 'Files' : 'Commands'}
+                {popoverMode === 'file' ? t('input.files') : t('input.commands')}
               </div>
               <div className="max-h-48 overflow-y-auto py-1">
                 {filteredItems.map((item, i) => (
@@ -368,12 +370,12 @@ export function MessageInput({
                     <span className="font-mono text-xs truncate">{item.label}</span>
                     {item.builtIn && (
                       <span className="text-[9px] px-1 py-0.5 rounded bg-blue-500/10 text-blue-400 font-medium shrink-0">
-                        Built-in
+                        {t('input.builtIn')}
                       </span>
                     )}
                     {item.description && (
                       <span className="ml-auto text-xs text-muted-foreground truncate max-w-[200px]">
-                        {item.description}
+                        {item.builtIn ? t(item.description as Parameters<typeof t>[0]) : item.description}
                       </span>
                     )}
                   </button>
@@ -388,7 +390,7 @@ export function MessageInput({
           >
             <PromptInputTextarea
               ref={textareaRef}
-              placeholder="Message Claude..."
+              placeholder={t('input.placeholder')}
               value={inputValue}
               onChange={(e) => handleInputChange(e.currentTarget.value)}
               onKeyDown={handleKeyDown}
@@ -400,11 +402,11 @@ export function MessageInput({
                 {/* Folder picker button */}
                 <PromptInputButton
                   onClick={() => setFolderPickerOpen(true)}
-                  tooltip={workingDirectory || 'Select project folder'}
+                  tooltip={workingDirectory || t('input.selectFolder')}
                 >
                   <HugeiconsIcon icon={FolderOpenIcon} className="h-3.5 w-3.5" />
                   <span className="max-w-[120px] truncate text-xs">
-                    {folderShortName || 'Folder'}
+                    {folderShortName || t('input.folder')}
                   </span>
                 </PromptInputButton>
 
@@ -414,7 +416,7 @@ export function MessageInput({
                     onClick={() => setModeMenuOpen((prev) => !prev)}
                   >
                     <HugeiconsIcon icon={currentMode.icon} className="h-3.5 w-3.5" />
-                    <span className="text-xs">{currentMode.label}</span>
+                    <span className="text-xs">{t(currentMode.labelKey as Parameters<typeof t>[0])}</span>
                     <HugeiconsIcon icon={ArrowDown01Icon} className="h-2.5 w-2.5" />
                   </PromptInputButton>
 
@@ -438,9 +440,9 @@ export function MessageInput({
                             >
                               <HugeiconsIcon icon={opt.icon} className="h-4 w-4 shrink-0" />
                               <div className="flex flex-col min-w-0">
-                                <span className="font-medium text-xs">{opt.label}</span>
+                                <span className="font-medium text-xs">{t(opt.labelKey as Parameters<typeof t>[0])}</span>
                                 <span className="text-[10px] text-muted-foreground truncate">
-                                  {opt.description}
+                                  {t(opt.descKey as Parameters<typeof t>[0])}
                                 </span>
                               </div>
                             </button>

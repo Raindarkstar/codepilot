@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { usePanel } from "@/hooks/usePanel";
 import { ConnectionStatus } from "./ConnectionStatus";
 import type { ChatSession } from "@/types";
@@ -22,7 +23,7 @@ interface ChatListPanelProps {
   open: boolean;
 }
 
-function formatRelativeTime(dateStr: string): string {
+function formatRelativeTime(dateStr: string, t: (key: TranslationKey) => string): string {
   const date = new Date(dateStr.includes("T") ? dateStr : dateStr + "Z");
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -30,17 +31,18 @@ function formatRelativeTime(dateStr: string): string {
   const diffHr = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHr / 24);
 
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  if (diffHr < 24) return `${diffHr}h ago`;
-  if (diffDay < 7) return `${diffDay}d ago`;
+  if (diffMin < 1) return t("chatList.justNow");
+  if (diffMin < 60) return `${diffMin}${t("chatList.mAgo")}`;
+  if (diffHr < 24) return `${diffHr}${t("chatList.hAgo")}`;
+  if (diffDay < 7) return `${diffDay}${t("chatList.dAgo")}`;
   return date.toLocaleDateString();
 }
 
-const DATE_GROUP_ORDER = ["Today", "Yesterday", "Last 7 Days", "Older"];
+const DATE_GROUP_KEYS: TranslationKey[] = ["chatList.today", "chatList.yesterday", "chatList.last7Days", "chatList.older"];
 
 function groupSessionsByDate(
-  sessions: ChatSession[]
+  sessions: ChatSession[],
+  t: (key: TranslationKey) => string
 ): Record<string, ChatSession[]> {
   const groups: Record<string, ChatSession[]> = {};
   const now = new Date();
@@ -51,10 +53,10 @@ function groupSessionsByDate(
   for (const session of sessions) {
     const date = new Date(session.updated_at);
     let group: string;
-    if (date >= today) group = "Today";
-    else if (date >= yesterday) group = "Yesterday";
-    else if (date >= lastWeek) group = "Last 7 Days";
-    else group = "Older";
+    if (date >= today) group = t("chatList.today");
+    else if (date >= yesterday) group = t("chatList.yesterday");
+    else if (date >= lastWeek) group = t("chatList.last7Days");
+    else group = t("chatList.older");
 
     if (!groups[group]) groups[group] = [];
     groups[group].push(session);
@@ -62,15 +64,22 @@ function groupSessionsByDate(
   return groups;
 }
 
-const MODE_BADGE_CONFIG = {
-  code: { label: "Code", className: "bg-blue-500/10 text-blue-500" },
-  plan: { label: "Plan", className: "bg-purple-500/10 text-purple-500" },
-  ask: { label: "Ask", className: "bg-green-500/10 text-green-500" },
+const MODE_BADGE_CLASS = {
+  code: "bg-blue-500/10 text-blue-500",
+  plan: "bg-purple-500/10 text-purple-500",
+  ask: "bg-green-500/10 text-green-500",
+} as const;
+
+const MODE_LABEL_KEY: Record<string, TranslationKey> = {
+  code: "mode.code",
+  plan: "mode.plan",
+  ask: "mode.ask",
 } as const;
 
 export function ChatListPanel({ open }: ChatListPanelProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useI18n();
   const { streamingSessionId, pendingApprovalSessionId } = usePanel();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [hoveredSession, setHoveredSession] = useState<string | null>(null);
@@ -115,7 +124,7 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm('Delete this conversation?')) return;
+    if (!confirm(t('chatList.deleteConfirm'))) return;
     setDeletingSession(sessionId);
     try {
       const res = await fetch(`/api/chat/sessions/${sessionId}`, {
@@ -143,7 +152,7 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
       )
     : sessions;
 
-  const groupedSessions = groupSessionsByDate(filteredSessions);
+  const groupedSessions = groupSessionsByDate(filteredSessions, t);
 
   if (!open) return null;
 
@@ -152,7 +161,7 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
       {/* Header - extra top padding for macOS traffic lights */}
       <div className="flex h-12 shrink-0 items-center justify-between px-3 mt-5 pl-6">
         <span className="text-[13px] font-semibold tracking-tight text-sidebar-foreground">
-          Chats
+          {t("chatList.title")}
         </span>
         <ConnectionStatus />
       </div>
@@ -162,7 +171,7 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
         <div className="relative">
           <HugeiconsIcon icon={Search01Icon} className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search chats..."
+            placeholder={t("chatList.search")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-8 pl-7 text-xs"
@@ -175,10 +184,11 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
         <div className="flex flex-col pb-3">
           {filteredSessions.length === 0 ? (
             <p className="px-2.5 py-3 text-[11px] text-muted-foreground/60">
-              {searchQuery ? "No matching chats" : "No conversations yet"}
+              {searchQuery ? t("chatList.noMatch") : t("chatList.empty")}
             </p>
           ) : (
-            DATE_GROUP_ORDER.map((group) => {
+            DATE_GROUP_KEYS.map((groupKey) => {
+              const group = t(groupKey);
               const groupSessions = groupedSessions[group];
               if (!groupSessions || groupSessions.length === 0) return null;
               return (
@@ -194,7 +204,8 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
                       const isSessionStreaming = streamingSessionId === session.id;
                       const needsApproval = pendingApprovalSessionId === session.id;
                       const mode = session.mode || "code";
-                      const badgeCfg = MODE_BADGE_CONFIG[mode];
+                      const badgeClass = MODE_BADGE_CLASS[mode] || MODE_BADGE_CLASS.code;
+                      const badgeLabel = t(MODE_LABEL_KEY[mode] || "mode.code");
                       return (
                         <div
                           key={session.id}
@@ -231,8 +242,8 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
                             </div>
                             <div className="flex items-center gap-1.5 min-w-0">
                               {/* Mode badge */}
-                              <span className={cn("text-[9px] px-1 py-0.5 rounded font-medium leading-none shrink-0", badgeCfg.className)}>
-                                {badgeCfg.label}
+                              <span className={cn("text-[9px] px-1 py-0.5 rounded font-medium leading-none shrink-0", badgeClass)}>
+                                {badgeLabel}
                               </span>
                               {session.project_name && (
                                 <span className="truncate text-[10px] text-muted-foreground/50">
@@ -245,7 +256,7 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
                                 </span>
                               )}
                               <span className="text-[10px] text-muted-foreground/40 shrink-0">
-                                {formatRelativeTime(session.updated_at)}
+                                {formatRelativeTime(session.updated_at, t)}
                               </span>
                             </div>
                           </Link>
@@ -263,12 +274,12 @@ export function ChatListPanel({ open }: ChatListPanelProps) {
                                 >
                                   <HugeiconsIcon icon={Delete02Icon} className="h-3 w-3" />
                                   <span className="sr-only">
-                                    Delete session
+                                    {t("chatList.delete")}
                                   </span>
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent side="right">
-                                Delete
+                                {t("chatList.delete")}
                               </TooltipContent>
                             </Tooltip>
                           )}

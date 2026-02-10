@@ -7,6 +7,7 @@ import { NavRail } from "./NavRail";
 import { ChatListPanel } from "./ChatListPanel";
 import { RightPanel } from "./RightPanel";
 import { PanelContext, type PanelContent } from "@/hooks/usePanel";
+import { I18nProvider } from "@/lib/i18n";
 
 const LG_BREAKPOINT = 1024;
 
@@ -77,6 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
+    <I18nProvider>
     <PanelContext.Provider value={panelContextValue}>
       <TooltipProvider delayDuration={300}>
         <div className="flex h-screen overflow-hidden">
@@ -97,5 +99,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </TooltipProvider>
     </PanelContext.Provider>
+    </I18nProvider>
   );
 }

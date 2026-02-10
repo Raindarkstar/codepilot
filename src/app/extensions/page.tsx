@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading02Icon } from "@hugeicons/core-free-icons";
 import { SkillsManager } from "@/components/skills/SkillsManager";
 import { McpManager } from "@/components/plugins/McpManager";
+import { useI18n } from "@/lib/i18n";
 
 type ExtTab = "skills" | "mcp";
 
@@ -25,6 +26,7 @@ export default function ExtensionsPage() {
 }
 
 function ExtensionsPageInner() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as ExtTab) || "skills";
   const [tab, setTab] = useState<ExtTab>(initialTab);
@@ -32,11 +34,11 @@ function ExtensionsPageInner() {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border/50 px-6 pt-4 pb-0">
-        <h1 className="text-xl font-semibold mb-3">Extensions</h1>
+        <h1 className="text-xl font-semibold mb-3">{t("ext.title")}</h1>
         <Tabs value={tab} onValueChange={(v) => setTab(v as ExtTab)}>
           <TabsList>
-            <TabsTrigger value="skills">Skills</TabsTrigger>
-            <TabsTrigger value="mcp">MCP Servers</TabsTrigger>
+            <TabsTrigger value="skills">{t("ext.skills")}</TabsTrigger>
+            <TabsTrigger value="mcp">{t("ext.mcp")}</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

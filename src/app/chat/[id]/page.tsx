@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, use } from 'react';
+import { useI18n } from '@/lib/i18n';
 import type { Message, MessagesResponse, ChatSession } from '@/types';
 import { ChatView } from '@/components/chat/ChatView';
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -13,6 +14,7 @@ interface ChatSessionPageProps {
 
 export default function ChatSessionPage({ params }: ChatSessionPageProps) {
   const { id } = use(params);
+  const { t } = useI18n();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export default function ChatSessionPage({ params }: ChatSessionPageProps) {
           }
           setSessionId(id);
           setPanelOpen(true);
-          const title = data.session.title || 'New Conversation';
+          const title = data.session.title || t('chat.newConversation');
           setSessionTitle(title);
           setPanelSessionTitle(title);
           setSessionModel(data.session.model || '');
@@ -53,15 +55,15 @@ export default function ChatSessionPage({ params }: ChatSessionPageProps) {
         const res = await fetch(`/api/chat/sessions/${id}/messages`);
         if (!res.ok) {
           if (res.status === 404) {
-            setError('Session not found');
+            setError(t('chat.sessionNotFound'));
             return;
           }
-          throw new Error('Failed to load messages');
+          throw new Error(t('chat.failedLoadMessages'));
         }
         const data: MessagesResponse = await res.json();
         setMessages(data.messages);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load messages');
+        setError(err instanceof Error ? err.message : t('chat.failedLoadMessages'));
       } finally {
         setLoading(false);
       }
@@ -84,7 +86,7 @@ export default function ChatSessionPage({ params }: ChatSessionPageProps) {
         <div className="text-center space-y-2">
           <p className="text-destructive font-medium">{error}</p>
           <a href="/chat" className="text-sm text-muted-foreground hover:underline">
-            Start a new chat
+            {t('chat.startNew')}
           </a>
         </div>
       </div>

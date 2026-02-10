@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useI18n } from '@/lib/i18n';
 import {
   Message as AIMessage,
   MessageContent,
@@ -23,6 +24,7 @@ import {
   ConfirmationAction,
 } from '@/components/ai-elements/confirmation';
 import { Shimmer } from '@/components/ai-elements/shimmer';
+import { SparklesIcon } from 'lucide-react';
 import type { ToolUIPart } from 'ai';
 import type { PermissionRequestEvent } from '@/types';
 
@@ -78,7 +80,8 @@ function ElapsedTimer() {
 }
 
 function StreamingStatusBar({ statusText }: { statusText?: string }) {
-  const displayText = statusText || 'Thinking';
+  const { t } = useI18n();
+  const displayText = statusText || t('stream.thinking');
 
   return (
     <div className="flex items-center gap-3 py-2 px-1 text-xs text-muted-foreground">
@@ -102,6 +105,7 @@ export function StreamingMessage({
   onPermissionResponse,
   permissionResolved,
 }: StreamingMessageProps) {
+  const { t } = useI18n();
   const runningTools = toolUses.filter(
     (tool) => !toolResults.some((r) => r.tool_use_id === tool.id)
   );
@@ -143,12 +147,16 @@ export function StreamingMessage({
     }
     if (input.file_path) return `${tool.name}: ${String(input.file_path)}`;
     if (input.path) return `${tool.name}: ${String(input.path)}`;
-    return `Running ${tool.name}...`;
+    return `${t('stream.running')} ${tool.name}...`;
   };
 
   return (
-    <AIMessage from="assistant">
-      <MessageContent>
+    <div className="flex gap-3 flex-row">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full mt-1 bg-gradient-to-br from-violet-500/20 to-purple-600/20 text-violet-500">
+        <SparklesIcon className="h-4 w-4" />
+      </div>
+      <AIMessage from="assistant">
+        <MessageContent>
         {/* Tool calls */}
         {toolUses.length > 0 && (
           <div className="space-y-2 w-full">
@@ -207,31 +215,31 @@ export function StreamingMessage({
                   variant="outline"
                   onClick={() => onPermissionResponse?.('deny')}
                 >
-                  Deny
+                  {t('stream.deny')}
                 </ConfirmationAction>
                 <ConfirmationAction
                   variant="outline"
                   onClick={() => onPermissionResponse?.('allow')}
                 >
-                  Allow Once
+                  {t('stream.allowOnce')}
                 </ConfirmationAction>
                 {pendingPermission?.suggestions && pendingPermission.suggestions.length > 0 && (
                   <ConfirmationAction
                     variant="default"
                     onClick={() => onPermissionResponse?.('allow_session')}
                   >
-                    Allow for Session
+                    {t('stream.allowSession')}
                   </ConfirmationAction>
                 )}
               </ConfirmationActions>
             </ConfirmationRequest>
 
             <ConfirmationAccepted>
-              <p className="text-xs text-green-600 dark:text-green-400">Allowed</p>
+              <p className="text-xs text-green-600 dark:text-green-400">{t('stream.allowed')}</p>
             </ConfirmationAccepted>
 
             <ConfirmationRejected>
-              <p className="text-xs text-red-600 dark:text-red-400">Denied</p>
+              <p className="text-xs text-red-600 dark:text-red-400">{t('stream.denied')}</p>
             </ConfirmationRejected>
           </Confirmation>
         )}
@@ -244,7 +252,7 @@ export function StreamingMessage({
         {/* Loading indicator when no content yet */}
         {isStreaming && !content && toolUses.length === 0 && !pendingPermission && (
           <div className="py-2">
-            <Shimmer>Thinking...</Shimmer>
+            <Shimmer>{t('stream.thinkingDots')}</Shimmer>
           </div>
         )}
 
@@ -253,6 +261,7 @@ export function StreamingMessage({
           statusText || getRunningCommandSummary()
         } />}
       </MessageContent>
-    </AIMessage>
+      </AIMessage>
+    </div>
   );
 }

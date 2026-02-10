@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading02Icon, GlobeIcon, FolderOpenIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface CreateSkillDialogProps {
   open: boolean;
@@ -22,10 +23,10 @@ interface CreateSkillDialogProps {
   onCreate: (name: string, scope: "global" | "project", content: string) => Promise<void>;
 }
 
-const TEMPLATES: { label: string; content: string }[] = [
-  { label: "Blank", content: "" },
+const TEMPLATES: { labelKey: "createSkill.blank" | "createSkill.commitHelper" | "createSkill.codeReviewer"; content: string }[] = [
+  { labelKey: "createSkill.blank", content: "" },
   {
-    label: "Commit Helper",
+    labelKey: "createSkill.commitHelper",
     content: `# Commit Helper
 
 Review the staged changes and generate a concise, descriptive commit message following conventional commit format.
@@ -38,7 +39,7 @@ Rules:
 `,
   },
   {
-    label: "Code Reviewer",
+    labelKey: "createSkill.codeReviewer",
     content: `# Code Reviewer
 
 Review the provided code and give feedback on:
@@ -58,6 +59,7 @@ export function CreateSkillDialog({
   onOpenChange,
   onCreate,
 }: CreateSkillDialogProps) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [scope, setScope] = useState<"global" | "project">("project");
   const [templateIdx, setTemplateIdx] = useState(0);
@@ -67,11 +69,11 @@ export function CreateSkillDialog({
   const handleCreate = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Name is required");
+      setError(t("createSkill.nameRequired"));
       return;
     }
     if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
-      setError("Name can only contain letters, numbers, hyphens, and underscores");
+      setError(t("createSkill.nameInvalid"));
       return;
     }
 
@@ -85,7 +87,7 @@ export function CreateSkillDialog({
       setTemplateIdx(0);
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create skill");
+      setError(err instanceof Error ? err.message : t("createSkill.failed"));
     } finally {
       setCreating(false);
     }
@@ -95,16 +97,16 @@ export function CreateSkillDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create New Skill</DialogTitle>
+          <DialogTitle>{t("createSkill.title")}</DialogTitle>
           <DialogDescription>
-            Create a new slash command skill. It will be saved as a .md file.
+            {t("createSkill.desc")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {/* Name input */}
           <div className="space-y-2">
-            <Label htmlFor="skill-name">Name</Label>
+            <Label htmlFor="skill-name">{t("createSkill.name")}</Label>
             <div className="flex items-center gap-1">
               <span className="text-sm text-muted-foreground">/</span>
               <Input
@@ -124,7 +126,7 @@ export function CreateSkillDialog({
 
           {/* Scope selection */}
           <div className="space-y-2">
-            <Label>Scope</Label>
+            <Label>{t("createSkill.scope")}</Label>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -137,7 +139,7 @@ export function CreateSkillDialog({
                 )}
               >
                 <HugeiconsIcon icon={FolderOpenIcon} className="h-4 w-4" />
-                Project
+                {t("skills.project")}
               </button>
               <button
                 type="button"
@@ -150,23 +152,23 @@ export function CreateSkillDialog({
                 )}
               >
                 <HugeiconsIcon icon={GlobeIcon} className="h-4 w-4" />
-                Global
+                {t("skills.global")}
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
               {scope === "project"
-                ? "Saved in .claude/commands/ (this project only)"
-                : "Saved in ~/.claude/commands/ (available everywhere)"}
+                ? t("createSkill.projectScope")
+                : t("createSkill.globalScope")}
             </p>
           </div>
 
           {/* Template selection */}
           <div className="space-y-2">
-            <Label>Template</Label>
+            <Label>{t("createSkill.template")}</Label>
             <div className="flex gap-2 flex-wrap">
-              {TEMPLATES.map((t, i) => (
+              {TEMPLATES.map((tmpl, i) => (
                 <button
-                  key={t.label}
+                  key={tmpl.labelKey}
                   type="button"
                   onClick={() => setTemplateIdx(i)}
                   className={cn(
@@ -176,7 +178,7 @@ export function CreateSkillDialog({
                       : "border-border hover:bg-accent"
                   )}
                 >
-                  {t.label}
+                  {t(tmpl.labelKey)}
                 </button>
               ))}
             </div>
@@ -191,11 +193,11 @@ export function CreateSkillDialog({
             onClick={() => onOpenChange(false)}
             disabled={creating}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleCreate} disabled={creating} className="gap-2">
             {creating && <HugeiconsIcon icon={Loading02Icon} className="h-4 w-4 animate-spin" />}
-            Create Skill
+            {t("createSkill.create")}
           </Button>
         </DialogFooter>
       </DialogContent>

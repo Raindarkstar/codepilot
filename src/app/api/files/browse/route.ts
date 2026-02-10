@@ -4,8 +4,18 @@ import path from 'path';
 import os from 'os';
 import type { ErrorResponse } from '@/types';
 
+let cachedDrives: string[] | null = null;
+let driveCacheTime = 0;
+const DRIVE_CACHE_TTL = 30_000; // 30 seconds
+
 function getWindowsDrives(): string[] {
   if (process.platform !== 'win32') return [];
+
+  const now = Date.now();
+  if (cachedDrives && now - driveCacheTime < DRIVE_CACHE_TTL) {
+    return cachedDrives;
+  }
+
   const drives: string[] = [];
   for (let i = 65; i <= 90; i++) {
     const drive = String.fromCharCode(i) + ':\\';
@@ -16,6 +26,9 @@ function getWindowsDrives(): string[] {
       // drive not available
     }
   }
+
+  cachedDrives = drives;
+  driveCacheTime = now;
   return drives;
 }
 
